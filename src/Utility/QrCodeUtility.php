@@ -9,6 +9,7 @@ use Endroid\QrCode\Label\Margin\Margin;
 use Endroid\QrCode\RoundBlockSizeMode;
 use Endroid\QrCode\Writer\PngWriter;
 use Endroid\QrCode\Writer\Result\ResultInterface;
+use Photobooth\Service\RemoteStorageService;
 
 class QrCodeUtility
 {
@@ -29,6 +30,25 @@ class QrCodeUtility
         }
 
         return 'WIFI:T:WPA;S:' . $escapedSsid . ';P:' . $escape($password) . ';;';
+    }
+
+    /**
+     * Returns the URL encoded into the QR code for the given image.
+     * Pass $allowRemote = false for files which are kept local even if remote storage is enabled.
+     */
+    public static function getUrl(array $config, string $fileName, bool $allowRemote = true): string
+    {
+        $remoteStorageService = RemoteStorageService::getInstance();
+        if ($allowRemote && $remoteStorageService->hasPublicUrl()) {
+            $url = $remoteStorageService->getPhotoUrl($fileName);
+        } else {
+            $url = $config['qr']['url'];
+            if ($config['qr']['append_filename']) {
+                $url .= $fileName;
+            }
+        }
+
+        return PathUtility::getPublicPath($url, true);
     }
 
     public static function create(string $text, string $labelText = '', int $size = 300, int $margin = 15): ResultInterface

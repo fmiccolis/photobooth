@@ -1,0 +1,76 @@
+<?php
+
+namespace Photobooth\Utility;
+
+use GdImage;
+use Photobooth\Image;
+
+/**
+ * Builds the image that is sent to the printer (rotation, frame, QR code, text and crop).
+ * Shared by the print API and the print preview in the admin panel so both always match.
+ */
+class PrintImageUtility
+{
+    /**
+     * Applies the print layout configured in the print and textonprint sections to the source image.
+     */
+    public static function render(Image $imageHandler, GdImage $source, array $config, string $fileName): GdImage
+    {
+        // rotate image if needed
+        if (imagesx($source) > imagesy($source) || $config['print']['no_rotate'] === true) {
+            $imageHandler->qrRotate = false;
+        } else {
+            $source = imagerotate($source, 90, 0);
+            $imageHandler->qrRotate = true;
+            if (!$source) {
+                throw new \Exception('Cannot rotate image resource.');
+            }
+        }
+
+        if ($config['print']['print_frame']) {
+            $imageHandler->framePath = $config['print']['frame'];
+            $imageHandler->frameExtend = false;
+            $source = $imageHandler->applyFrame($source);
+            if (!$source instanceof GdImage) {
+                throw new \Exception('Failed to apply frame to image resource.');
+            }
+        }
+
+        if ($config['print']['qrcode']) {
+            $imageHandler->qrUrl = QrCodeUtility::getUrl($config, $fileName);
+            $imageHandler->qrSize = (int) $config['print']['qrSize'];
+            $imageHandler->qrMargin = (int) $config['print']['qrMargin'];
+            $imageHandler->qrColor = $config['print']['qrBgColor'];
+            $imageHandler->qrOffset = (int) $config['print']['qrOffset'];
+            $imageHandler->qrPosition = $config['print']['qrPosition'];
+
+            $qrCode = $imageHandler->createQr();
+            if (!$qrCode instanceof GdImage) {
+                throw new \Exception('Cannot create QR Code resource.');
+            }
+            $source = $imageHandler->applyQr($qrCode, $source);
+            if (!$source instanceof GdImage) {
+                throw new \Exception('Cannot apply QR Code to image resource.');
+            }
+            unset($qrCode);
+        }
+
+        if ($config['textonprint']['enabled']) {
+            $imageHandler->setPhotoTextOptions($config['textonprint']);
+
+            $source = $imageHandler->applyText($source);
+            if (!$source instanceof GdImage) {
+                throw new \Exception('Failed to apply text to image resource.');
+            }
+        }
+
+        if ($config['print']['crop']) {
+            $source = $imageHandler->resizeCropImage($source, $config['print']['crop_width'], $config['print']['crop_height']);
+            if (!$source instanceof GdImage) {
+                throw new \Exception('Failed to crop image resource.');
+            }
+        }
+
+        return $source;
+    }
+}

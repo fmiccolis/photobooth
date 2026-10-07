@@ -47,7 +47,11 @@ foreach ($configsetup as $section => $fields) {
 
         $i18ntag = $section . ':' . $key;
         echo '<!-- ' . strtoupper($setting['type']) . ' ' . strtoupper($setting['name']) . ' -->';
-        $span = $setting['type'] === 'textarea' ? ' col-span-full' : '';
+        $span = match ($setting['type']) {
+            'textarea' => ' col-span-full',
+            'print-preview' => ' md:col-span-2 md:row-span-3',
+            default => '',
+        };
         $toggleCardClass = $canToggleCustom ? ' adminSettingCard--hasCustomToggle' : '';
         echo '<div class="adminSettingCard relative flex flex-col min-w-0 rounded-xl p-3 shadow-xl bg-white ' . $hidden . $span . $toggleCardClass . '" id="' . $i18ntag . '" data-setting-id="' . htmlspecialchars($settingId, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" data-setting-type="' . htmlspecialchars((string) ($setting['type'] ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" data-default-hidden="' . ($isHidden ? '1' : '0') . '" data-experimental-hidden="' . $isExperimentalHidden . '">';
 
@@ -113,6 +117,9 @@ foreach ($configsetup as $section => $fields) {
                 break;
             case 'list':
                 echo AdminInput::renderList($setting, $i18ntag);
+                break;
+            case 'print-preview':
+                echo AdminInput::renderPrintPreview($setting, $i18ntag);
                 break;
             case 'theme':
                 echo AdminInput::renderTheme($setting, 'theme_title');

@@ -3,8 +3,6 @@
 /** @var array $config */
 
 use Photobooth\Service\LanguageService;
-use Photobooth\Service\RemoteStorageService;
-use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\QrCodeUtility;
 
 require_once '../lib/boot.php';
@@ -53,18 +51,9 @@ if ($filename) {
         echo 'Invalid filename.';
         exit();
     }
-    $remoteStorageService = RemoteStorageService::getInstance();
     // Video processing keeps videos, GIFs, collages and extracted frames local.
     $videoOutput = preg_match('/\.(?:(?:gif|mp4|mov|webm)|mp4-(?:collage|[0-9]{2})\.jpg)$/iD', $filename) === 1;
-    if ($remoteStorageService->hasPublicUrl() && !$videoOutput) {
-        $url = $remoteStorageService->getPhotoUrl($filename);
-    } else {
-        $url = $config['qr']['url'];
-        if ($config['qr']['append_filename']) {
-            $url .= $filename;
-        }
-    }
-    $url = PathUtility::getPublicPath($url, true);
+    $url = QrCodeUtility::getUrl($config, $filename, !$videoOutput);
     try {
         $result = QrCodeUtility::create($url);
         header('Content-Type: ' . $result->getMimeType());

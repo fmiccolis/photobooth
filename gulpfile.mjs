@@ -104,6 +104,7 @@ gulp.task('js-admin', function () {
       './assets/js/admin/iconSelect.js',
       './assets/js/admin/themes.js',
       './assets/js/admin/toast.js',
+      './assets/js/admin/printPreview.js',
     ])
     .pipe(concat('main.admin.js'))
     .pipe(babel({
