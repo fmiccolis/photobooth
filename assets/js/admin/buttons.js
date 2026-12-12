@@ -791,6 +791,37 @@ $(function () {
         });
     });
 
+    $('#reset-media-counter-btn').on('click', function (e) {
+        e.preventDefault();
+        const elem = $(this);
+
+        $('.pageLoader').addClass('isActive');
+        $('.pageLoader').find('label').html(photoboothTools.getTranslation('busy'));
+
+        $.ajax({
+            method: 'POST',
+            url: '../api/admin.php',
+            data: {
+                type: 'resetMediaCounter',
+                [csrf.key]: csrf.token
+            },
+            success: (data) => {
+                $('.pageLoader').removeClass('isActive');
+                const result = data.success ? 'success' : 'error';
+                $('.adminToast').addClass(data.success ? 'isActive isSuccess' : 'isActive isError');
+                $('.adminToast')
+                    .find('.headline')
+                    .html(elem.find('.' + result + ' span').html());
+                setTimeout(function () {
+                    $('.adminToast').removeClass('isActive');
+                }, 2000);
+            },
+            error: () => {
+                $('.pageLoader').removeClass('isActive');
+            }
+        });
+    });
+
     $('#soundtest-btn').on('click', function (ev) {
         ev.preventDefault();
 

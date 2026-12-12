@@ -1,0 +1,60 @@
+/*
+ * Shows the remaining prints (or media level) reported by CUPS on the start page.
+ *
+ * Needs:
+ * - jQuery
+ * - the badge rendered by template/components/start.printremaining.php
+ */
+const printRemaining = (function () {
+    const refreshInterval = 60 * 1000;
+    // Gutenprint updates CUPS when a job starts and after each printed page
+    const afterPrintDelays = [15 * 1000, 45 * 1000];
+    const badge = $('[data-print-remaining]');
+    const api = {};
+
+    api.refresh = function () {
+        $.ajax({
+            url: environment.publicFolders.api + '/printRemaining.php',
+            method: 'GET',
+            cache: false,
+            dataType: 'json'
+        })
+            .done(api.render)
+            .fail(function () {
+                badge.addClass('hidden');
+            });
+    };
+
+    api.render = function (data) {
+        if (!data || data.status !== 'ok') {
+            badge.addClass('hidden');
+
+            return;
+        }
+
+        const isPercent = data.type === 'percent';
+        const label =
+            isPercent && data.name ? data.name + ':' : badge.data(isPercent ? 'label-percent' : 'label-prints');
+        badge.find('.print-remaining__label').text(label);
+        badge.find('.print-remaining__value').text(isPercent ? data.value + '%' : data.value);
+        badge.removeClass('hidden');
+    };
+
+    api.init = function () {
+        if (badge.length === 0) {
+            return;
+        }
+
+        api.refresh();
+        setInterval(api.refresh, refreshInterval);
+        document.addEventListener('photobooth.printed', function () {
+            afterPrintDelays.forEach((delay) => setTimeout(api.refresh, delay));
+        });
+    };
+
+    return api;
+})();
+
+$(function () {
+    printRemaining.init();
+});

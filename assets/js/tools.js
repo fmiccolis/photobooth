@@ -763,6 +763,9 @@ const photoboothTools = (function () {
                 },
                 success: (data) => {
                     api.console.log('Picture processed: ', data);
+                    if (data.status !== 'error') {
+                        document.dispatchEvent(new CustomEvent('photobooth.printed', { detail: data }));
+                    }
 
                     const counter = $('#gallery-print-count');
                     const locked = data.status === 'locking' || data.locked === true;
