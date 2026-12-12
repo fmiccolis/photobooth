@@ -1,0 +1,46 @@
+/**
+ * Remaining prints badge
+ */
+:root {
+  --print-remaining-color: var(--button-font-color);
+  --print-remaining-bg: var(--primary-color);
+}
+
+.print-remaining {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  color: var(--print-remaining-color);
+  background-color: var(--print-remaining-bg);
+  font-size: 1rem;
+  line-height: 1.2;
+  pointer-events: none;
+
+  &--top-left {
+    top: 1rem;
+    left: 1rem;
+  }
+
+  &--top-right {
+    top: 1rem;
+    right: 1rem;
+  }
+
+  &--bottom-left {
+    bottom: 1rem;
+    left: 1rem;
+  }
+
+  &--bottom-right {
+    bottom: 1rem;
+    right: 1rem;
+  }
+
+  &__value {
+    font-weight: 700;
+  }
+}

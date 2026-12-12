@@ -115,6 +115,9 @@ if ($config['ui']['selfie_mode']) {
 <?php if ($aiModalEnabled): ?>
     <script src="<?=$assetService->getUrl('resources/js/ai-themes.js')?>"></script>
 <?php endif; ?>
+<?php if ($config['print']['show_remaining']): ?>
+    <script src="<?=$assetService->getUrl('resources/js/print-remaining.js')?>"></script>
+<?php endif; ?>
 
 <?php include PathUtility::getAbsolutePath('template/components/start.adminshortcut.php'); ?>
 <?php ProcessService::getInstance()->boot(); ?>

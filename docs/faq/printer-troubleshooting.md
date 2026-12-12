@@ -159,6 +159,40 @@ lp -o landscape -o fit-to-page -n %d %s
 
 ---
 
+## Show remaining prints on the start screen
+
+Enable **Show remaining prints** in the print settings and choose the corner where the badge appears. Corners already used by the logo, the start screen text, the start screen QR code or the fork badge can't be selected; if the saved corner gets taken later, the badge moves to the nearest free one.
+
+Photobooth doesn't talk to the printer itself: it asks the local CUPS server (`localhost:631`) for the supply levels the printer driver reported. So it works with any driver that reports them, whatever the brand:
+
+- **Dye-sublimation printers with Gutenprint** (Canon SELPHY, DNP/Citizen, Kodak, Mitsubishi, Shinko/Sinfonia, Sony, HiTi, Magicard): the badge shows the number of prints left, already corrected by the driver for the specific model. Whether a model reports an exact count or only "media present" depends on the model.
+- **Inkjet and laser printers** (driverless IPP Everywhere/AirPrint, HPLIP, vendor drivers): they report ink or toner in percent, so the badge shows the lowest level.
+- **Printers whose driver reports nothing, and Windows:** use the manual counter below, otherwise the badge stays hidden.
+
+The printer is taken from `-d` (`lp`) or `-P` (`lpr`) in your print command; without it the CUPS default printer is used.
+
+Drivers update these values while printing and CUPS keeps them across restarts, so the badge shows the level reported by the last print job. After changing the media it updates with the next print.
+
+### Manual counter
+
+If your printer doesn't report its supplies, set **Prints per media pack** (advanced view) to the number of prints your paper or ribbon pack holds, then press **Media replaced** every time you load new media. Photobooth counts the prints it sends and shows how many are left. The counter is also used when CUPS can't be reached, for example on Windows.
+
+What the printer reports always wins over the manual counter. The counter only knows about prints sent by Photobooth: test prints, prints from other computers, failed prints and reprints of jammed sheets aren't counted, so treat it as an estimate. Set the value to `0` to turn it off.
+
+### Check what your printer reports
+
+Run this on the Photobooth machine (needs the `cups-ipp-utils` package) and replace `<Printer_Name>` with the name shown by `lpstat -p`:
+
+```
+ipptool -tv ipp://localhost/printers/<Printer_Name> get-printer-attributes.test | grep -i marker
+```
+
+- `marker-message` like `357 native prints remaining on 6x4 media`: the badge shows the print count.
+- `marker-levels` between 0 and 100: the badge shows a percentage.
+- No `marker-` lines, or only negative levels: your driver doesn't report supplies and the badge stays hidden.
+
+---
+
 ## Special printer specific notes
 
 ### Canon Selphy CP1300/CP1500

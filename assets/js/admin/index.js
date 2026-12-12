@@ -2,6 +2,7 @@
 $(function () {
     initDirtyTracking();
     initStartpageTextPositionConstraint();
+    initPrintRemainingPositionConstraint();
 
     // adminRangeInput
     $(document).on('input', '.adminRangeInput', function () {
@@ -43,6 +44,119 @@ function initStartpageTextPositionConstraint() {
     $logoEnabled.on('change', sync);
     $logoPosition.on('change', sync);
     $textPosition.on('change', sync);
+    sync();
+}
+
+// Keep in sync with Photobooth\Utility\PrintRemainingPosition
+function initPrintRemainingPositionConstraint() {
+    const $position = $('select[name="print[remaining_position]"]');
+    if ($position.length === 0) {
+        return;
+    }
+
+    const textCorners = {
+        'left-top': 'top-left',
+        'right-top': 'top-right',
+        'left-bottom': 'bottom-left',
+        'right-bottom': 'bottom-right'
+    };
+    const isChecked = function (name, fallback) {
+        const $input = $('input[type="checkbox"][name="' + name + '"]');
+        return $input.length ? $input.is(':checked') : Boolean(fallback);
+    };
+    const selectValue = function (name, fallback) {
+        const $select = $('select[name="' + name + '"]');
+        return $select.length ? $select.val() : fallback;
+    };
+    const configValue = function (section, key) {
+        return typeof config !== 'undefined' && config[section] ? config[section][key] : undefined;
+    };
+    const occupiedCorners = function () {
+        const occupied = [];
+        const logoEnabled = isChecked('logo[enabled]', configValue('logo', 'enabled'));
+        const logoPosition = selectValue('logo[position]', configValue('logo', 'position'));
+        if (logoEnabled && logoPosition && logoPosition !== 'center') {
+            occupied.push(String(logoPosition).replace('_', '-'));
+        }
+
+        const textVisible =
+            isChecked('event[enabled]', configValue('event', 'enabled')) ||
+            isChecked('start_screen[title_visible]', configValue('start_screen', 'title_visible')) ||
+            isChecked('start_screen[subtitle_visible]', configValue('start_screen', 'subtitle_visible'));
+        const textPosition =
+            logoEnabled && logoPosition === 'center'
+                ? 'bottom'
+                : selectValue('ui[startpage_text_position]', configValue('ui', 'startpage_text_position'));
+        if (textVisible && textCorners[textPosition]) {
+            occupied.push(textCorners[textPosition]);
+        }
+
+        if (isChecked('ui[show_fork]', configValue('ui', 'show_fork'))) {
+            occupied.push('top-right');
+        }
+
+        const $qrUrl = $('input[name="start_screen[qr_url]"]');
+        const qrUrl = $qrUrl.length ? $qrUrl.val() : configValue('start_screen', 'qr_url');
+        const qrPosition = selectValue('start_screen[qr_position]', configValue('start_screen', 'qr_position'));
+        if (
+            isChecked('start_screen[qr_visible]', configValue('start_screen', 'qr_visible')) &&
+            String(qrUrl || '').trim() !== '' &&
+            qrPosition
+        ) {
+            occupied.push(String(qrPosition).replace('_', '-'));
+        }
+
+        return occupied;
+    };
+    const candidates = function (position) {
+        const parts = String(position).split('-');
+        const otherVertical = parts[0] === 'top' ? 'bottom' : 'top';
+        const otherHorizontal = parts[1] === 'left' ? 'right' : 'left';
+
+        return [
+            position,
+            parts[0] + '-' + otherHorizontal,
+            otherVertical + '-' + parts[1],
+            otherVertical + '-' + otherHorizontal
+        ];
+    };
+
+    const sync = function () {
+        const occupied = occupiedCorners();
+        const allTaken = $position
+            .find('option')
+            .toArray()
+            .every((option) => occupied.indexOf(option.value) !== -1);
+
+        $position.find('option').each(function () {
+            $(this).prop('disabled', !allTaken && occupied.indexOf(this.value) !== -1);
+        });
+
+        if (allTaken || occupied.indexOf($position.val()) === -1) {
+            return;
+        }
+        const free = candidates($position.val()).find((corner) => occupied.indexOf(corner) === -1);
+        if (free) {
+            $position.val(free).trigger('change');
+        }
+    };
+
+    $(document).on(
+        'change',
+        [
+            'input[name="logo[enabled]"]',
+            'select[name="logo[position]"]',
+            'select[name="ui[startpage_text_position]"]',
+            'input[name="event[enabled]"]',
+            'input[name="start_screen[title_visible]"]',
+            'input[name="start_screen[subtitle_visible]"]',
+            'input[name="ui[show_fork]"]',
+            'input[name="start_screen[qr_visible]"]',
+            'input[name="start_screen[qr_url]"]',
+            'select[name="start_screen[qr_position]"]'
+        ].join(', '),
+        sync
+    );
     sync();
 }
 
