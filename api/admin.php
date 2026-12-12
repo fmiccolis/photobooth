@@ -13,6 +13,7 @@ use Photobooth\Service\DatabaseManagerService;
 use Photobooth\Service\ImageMetadataCacheService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\MailService;
+use Photobooth\Service\PrinterMediaService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\ThemeService;
 use Photobooth\Service\ProcessService;
@@ -43,6 +44,11 @@ $action = $data['type'] ?? null;
 
 if ($action === 'unlockPrint') {
     echo json_encode(['success' => PrintManagerService::getInstance()->unlockPrint()]);
+    exit();
+}
+
+if ($action === 'resetMediaCounter') {
+    echo json_encode(['success' => PrinterMediaService::getInstance()->resetManualCount()]);
     exit();
 }
 

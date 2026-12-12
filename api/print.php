@@ -8,6 +8,7 @@ use Photobooth\Enum\FolderEnum;
 use Photobooth\Image;
 use Photobooth\Processor\PrintProcessor;
 use Photobooth\Service\LoggerService;
+use Photobooth\Service\PrinterMediaService;
 use Photobooth\Service\PrintManagerService;
 use Photobooth\Service\RemoteStorageService;
 use Photobooth\Utility\PathUtility;
@@ -306,6 +307,11 @@ if ($status === 'ok') {
         }
     } else {
         $printManager->addToPrintDb($vars['fileName'], $vars['uniqueName']);
+    }
+
+    // Manual media counter, the fallback for printers that don't report their supplies
+    if (!PrinterMediaService::getInstance()->addManualPrints(max(1, (int) $vars['copies']))) {
+        $logger->error('Error updating the media counter');
     }
 
     if ($config['print']['limit'] > 0) {
