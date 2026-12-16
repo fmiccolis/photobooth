@@ -15,6 +15,7 @@ use Photobooth\Service\LoggerService;
 use Photobooth\Service\RemoteStorageService;
 use Photobooth\Utility\ImageUtility;
 use Photobooth\Utility\PathUtility;
+use Photobooth\Utility\PictureImageUtility;
 
 header('Content-Type: application/json');
 
@@ -180,31 +181,8 @@ try {
                 // Apply rembg
                 [$imageHandler, $imageResource] = Rembg::process($imageHandler, $vars, $config['rembg'], $imageResource);
 
-                if ($config['picture']['polaroid_effect']) {
-                    $imageHandler->polaroidRotation = $config['picture']['polaroid_rotation'];
-                    $imageResource = $imageHandler->effectPolaroid($imageResource);
-                    if (!$imageResource instanceof \GdImage) {
-                        throw new \Exception('Error applying polaroid effect.');
-                    }
-                }
-
-                if (($config['picture']['take_frame'] && !$vars['isCollage']) || ($vars['editSingleCollage'] && ($config['collage']['take_frame'] === 'always' || $config['collage']['take_frame'] !== 'always' && $config['picture']['take_frame']))) {
-                    if (!$vars['isCollage'] || $config['collage']['take_frame'] !== 'always') {
-                        $imageHandler->frameExtend = $config['picture']['extend_by_frame'];
-                        if ($config['picture']['extend_by_frame']) {
-                            $imageHandler->frameExtendLeft = $config['picture']['frame_left_percentage'];
-                            $imageHandler->frameExtendRight = $config['picture']['frame_right_percentage'];
-                            $imageHandler->frameExtendBottom = $config['picture']['frame_bottom_percentage'];
-                            $imageHandler->frameExtendTop = $config['picture']['frame_top_percentage'];
-                        }
-                    } else {
-                        $imageHandler->frameExtend = false;
-                    }
-                    $imageResource = $imageHandler->applyFrame($imageResource);
-                    if (!$imageResource instanceof \GdImage) {
-                        throw new \Exception('Error applying frame to image resource.');
-                    }
-                }
+                $imageResource = PictureImageUtility::applyPolaroid($imageHandler, $imageResource, $config);
+                $imageResource = PictureImageUtility::applyFrame($imageHandler, $imageResource, $config, $vars['isCollage'], $vars['editSingleCollage']);
 
             }
         }
