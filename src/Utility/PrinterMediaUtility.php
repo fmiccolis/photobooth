@@ -5,6 +5,8 @@ namespace Photobooth\Utility;
 /**
  * Turns the CUPS marker attributes of a printer, or the manual media counter,
  * into a remaining media value.
+ *
+ * @phpstan-type MediaState array{value: int|null, pending: int, awaiting: bool, direct: int|null, directBase: int|null, checkedAt: int}
  */
 final class PrinterMediaUtility
 {
@@ -15,6 +17,18 @@ final class PrinterMediaUtility
      * Gutenprint dye-sub backends write e.g. "357 native prints remaining on 6x4 media".
      */
     private const PRINTS_PATTERN = '/(\d+)\s+(?:native\s+)?prints?\s+remaining/i';
+
+    /**
+     * Answers of a printer status command, most specific first: the Gutenprint
+     * DNP backend run on its own with -s ("Native Prints Remaining on Media: 357",
+     * not "Native Prints Available on New Media"), the CUPS marker wording, or a
+     * line holding just the number, as a custom script may print.
+     */
+    private const STATUS_PATTERNS = [
+        '/Native Prints Remaining on Media:\s*(-?\d+)/i',
+        self::PRINTS_PATTERN,
+        '/^\s*(\d+)\s*$/m',
+    ];
 
     /**
      * Prefers an absolute print count from marker-message, then falls back to the
@@ -90,13 +104,83 @@ final class PrinterMediaUtility
     }
 
     /**
+     * Remaining prints from the output of a printer status command, or null
+     * when the output holds no count (printer missing, no media, unknown format).
+     */
+    public static function fromStatusOutput(string $output): ?int
+    {
+        foreach (self::STATUS_PATTERNS as $pattern) {
+            if (preg_match($pattern, $output, $matches)) {
+                $value = (int) $matches[1];
+
+                return $value >= 0 ? $value : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Empty media state: nothing known yet.
      *
-     * @return array{value: int|null, pending: int, awaiting: bool}
+     * "direct" is a count read straight from the printer and "directBase" the
+     * count CUPS reported at that moment; "checkedAt" is when the printer was
+     * last asked.
+     *
+     * @return MediaState
      */
     public static function emptyMediaState(): array
     {
-        return ['value' => null, 'pending' => 0, 'awaiting' => false];
+        return [
+            'value' => null,
+            'pending' => 0,
+            'awaiting' => false,
+            'direct' => null,
+            'directBase' => null,
+            'checkedAt' => 0,
+        ];
+    }
+
+    /**
+     * Updates the media state with the print count CUPS reports. CUPS learns
+     * the count only while printing, so a count read straight from the printer
+     * since then wins as long as CUPS still reports what it reported at that
+     * moment. Once CUPS reports something else, a job has run and CUPS is up
+     * to date again.
+     *
+     * @param MediaState $state
+     * @return MediaState
+     */
+    public static function applyCupsCount(array $state, int $cupsValue): array
+    {
+        if ($state['direct'] !== null) {
+            if ($cupsValue === $state['directBase']) {
+                return self::reconcileMediaState($state, $state['direct']);
+            }
+            $state['direct'] = null;
+            $state['directBase'] = null;
+        }
+
+        return self::reconcileMediaState($state, $cupsValue);
+    }
+
+    /**
+     * Updates the media state with a count read straight from the printer
+     * while no job was printing or queued: nothing sent is still waiting to be
+     * printed, and new media counts at once, without waiting for a job.
+     *
+     * @param MediaState $state
+     * @return MediaState
+     */
+    public static function applyDirectCount(array $state, int $direct, int $cupsValue): array
+    {
+        $state['value'] = $direct;
+        $state['pending'] = 0;
+        $state['awaiting'] = false;
+        $state['direct'] = $direct;
+        $state['directBase'] = $cupsValue;
+
+        return $state;
     }
 
     /**
@@ -108,8 +192,8 @@ final class PrinterMediaUtility
      * copies, whatever the driver timing. A higher count means new media was
      * loaded: nothing is pending any more and an awaited media change is done.
      *
-     * @param array{value: int|null, pending: int, awaiting: bool} $state
-     * @return array{value: int|null, pending: int, awaiting: bool}
+     * @param MediaState $state
+     * @return MediaState
      */
     public static function reconcileMediaState(array $state, int $value): array
     {
@@ -130,7 +214,7 @@ final class PrinterMediaUtility
      * doesn't show yet. Null while a media change is awaited, because the
      * printer reports the new media only with the next job.
      *
-     * @param array{value: int|null, pending: int, awaiting: bool} $state
+     * @param MediaState $state
      */
     public static function availablePrints(int $value, array $state): ?int
     {

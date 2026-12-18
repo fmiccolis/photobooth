@@ -25,7 +25,8 @@ try {
     );
     $remaining = PrinterMediaService::getInstance()->getAvailability(
         $printCommand,
-        (int) $config['print']['remaining_capacity']
+        (int) $config['print']['remaining_capacity'],
+        (string) $config['print']['status_command']
     );
 } catch (\Throwable $e) {
     // Polled regularly: keep CUPS hiccups out of the error log

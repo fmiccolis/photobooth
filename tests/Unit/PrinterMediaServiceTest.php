@@ -17,6 +17,13 @@ final class PrinterMediaServiceTest extends TestCase
      */
     private array|\Throwable|null $reported = null;
 
+    /**
+     * Whether CUPS is idle, and what the printer status command writes.
+     */
+    private bool $idle = true;
+    private string|\Throwable $statusOutput = '';
+    private int $statusRuns = 0;
+
     protected function setUp(): void
     {
         $test = $this;
@@ -29,6 +36,20 @@ final class PrinterMediaServiceTest extends TestCase
             protected function readRemaining(string $printCommand, int $capacity): ?array
             {
                 return $this->test->reported();
+            }
+
+            protected function isPrinterIdle(string $printCommand): bool
+            {
+                return $this->test->idle();
+            }
+
+            protected function runStatusCommand(string $command): string
+            {
+                return $this->test->statusOutput();
+            }
+
+            protected function log(string $message): void
+            {
             }
         };
         $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'photobooth-media-' . uniqid();
@@ -57,6 +78,54 @@ final class PrinterMediaServiceTest extends TestCase
         }
 
         return $this->reported;
+    }
+
+    /**
+     * @internal called by the fake printer
+     */
+    public function idle(): bool
+    {
+        return $this->idle;
+    }
+
+    /**
+     * @internal called by the fake printer
+     */
+    public function statusOutput(): string
+    {
+        $this->statusRuns++;
+        if ($this->statusOutput instanceof \Throwable) {
+            throw $this->statusOutput;
+        }
+
+        return $this->statusOutput;
+    }
+
+    private function printerHolds(int $prints): void
+    {
+        $this->statusOutput = 'INFO: Native Prints Remaining on Media: ' . $prints;
+    }
+
+    /**
+     * Forgets when the printer was last asked, as if 15 seconds went by.
+     */
+    private function waitForNextCheck(): void
+    {
+        $state = json_decode((string) file_get_contents($this->service->mediaState), true);
+        $this->assertIsArray($state);
+        $state['checkedAt'] = 0;
+        file_put_contents($this->service->mediaState, json_encode($state));
+    }
+
+    /**
+     * @return array{type: string, value: int, name: string|null, source: string, available: int|null, awaiting: bool}
+     */
+    private function availabilityWithStatusCommand(): array
+    {
+        $availability = $this->service->getAvailability('lp %s', 0, 'status-command');
+        $this->assertNotNull($availability);
+
+        return $availability;
     }
 
     private function printerReports(int $prints, string $source = 'printer'): void
@@ -151,6 +220,101 @@ final class PrinterMediaServiceTest extends TestCase
         $this->assertNotNull($availability);
         $this->assertFalse($availability['awaiting']);
         $this->assertNull($availability['available']);
+    }
+
+    public function testNewMediaUnlocksPrintingWithoutRestartingTheCounter(): void
+    {
+        $this->printerReports(3);
+        $this->service->reservePrints('lp %s', 0, 3, true);
+        $this->printerReports(0);
+        $this->printerHolds(0);
+        $this->assertSame(0, $this->availabilityWithStatusCommand()['available']);
+
+        // New roll loaded: CUPS still reports 0 until a job runs
+        $this->printerHolds(400);
+        $this->waitForNextCheck();
+        $availability = $this->availabilityWithStatusCommand();
+        $this->assertSame(400, $availability['available']);
+        $this->assertSame(400, $availability['value']);
+        $this->assertFalse($availability['awaiting']);
+
+        // print.php sees the new roll too, and the first job brings CUPS up to date
+        $this->assertNull($this->service->reservePrints('lp %s', 0, 5, true));
+        $this->assertSame(395, $this->available());
+        $this->printerReports(396);
+        $this->assertSame(395, $this->available());
+        $this->printerReports(395);
+        $this->assertSame(395, $this->available());
+    }
+
+    public function testPrinterIsAskedOnlyWhenBlocked(): void
+    {
+        $this->printerReports(10);
+        $this->printerHolds(400);
+
+        $this->assertSame(10, $this->availabilityWithStatusCommand()['available']);
+        $this->assertSame(0, $this->statusRuns);
+    }
+
+    public function testPrinterIsAskedAtMostEveryFifteenSeconds(): void
+    {
+        $this->printerReports(0);
+        $this->printerHolds(0);
+
+        $this->availabilityWithStatusCommand();
+        $this->availabilityWithStatusCommand();
+        $this->assertSame(1, $this->statusRuns);
+
+        $this->waitForNextCheck();
+        $this->availabilityWithStatusCommand();
+        $this->assertSame(2, $this->statusRuns);
+    }
+
+    public function testPrinterIsNotAskedWhilePrinting(): void
+    {
+        $this->printerReports(0);
+        $this->printerHolds(400);
+        $this->idle = false;
+
+        $this->assertSame(0, $this->availabilityWithStatusCommand()['available']);
+        $this->assertSame(0, $this->statusRuns);
+    }
+
+    public function testPrinterIsNotAskedWithoutStatusCommand(): void
+    {
+        $this->printerReports(0);
+        $this->printerHolds(400);
+
+        $this->assertSame(0, $this->available());
+        $this->assertSame(0, $this->statusRuns);
+    }
+
+    public function testFailingStatusCommandKeepsTheRestartButtonWorking(): void
+    {
+        $this->printerReports(0);
+        $this->statusOutput = new \RuntimeException('Printer open failure');
+        $this->assertSame(0, $this->availabilityWithStatusCommand()['available']);
+
+        $this->statusOutput = 'ERROR: No matching printers found!';
+        $this->waitForNextCheck();
+        $this->assertSame(0, $this->availabilityWithStatusCommand()['available']);
+
+        $this->service->markMediaReplaced();
+        $this->assertTrue($this->availabilityWithStatusCommand()['awaiting']);
+        $this->assertNull($this->service->reservePrints('lp %s', 0, 3, true));
+    }
+
+    public function testRestartCounterAsksThePrinterAtOnce(): void
+    {
+        $this->printerReports(0);
+        $this->printerHolds(0);
+        $this->availabilityWithStatusCommand();
+
+        $this->service->markMediaReplaced();
+        $this->printerHolds(400);
+        $availability = $this->availabilityWithStatusCommand();
+        $this->assertFalse($availability['awaiting']);
+        $this->assertSame(400, $availability['available']);
     }
 
     public function testManualCounterIsNotCountedTwice(): void

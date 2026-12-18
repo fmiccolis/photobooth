@@ -8,10 +8,13 @@
  */
 const printRemaining = (function () {
     const refreshInterval = 60 * 1000;
+    // While printing is blocked the server may read new media straight from the printer
+    const blockedRefreshInterval = 15 * 1000;
     // Gutenprint updates CUPS when a job starts and after each printed page
     const afterPrintDelays = [15 * 1000, 45 * 1000];
     const badge = $('[data-print-remaining]');
     const api = {};
+    let blockedRefresh = null;
 
     api.refresh = function () {
         $.ajax({
@@ -42,6 +45,11 @@ const printRemaining = (function () {
         badge.find('.print-remaining__value').text(isPercent && !data.awaiting ? value + '%' : value);
         badge.toggleClass('print-remaining--warning', data.warning === true);
         badge.removeClass('hidden');
+
+        clearTimeout(blockedRefresh);
+        if (data.awaiting || (data.type === 'prints' && data.value === 0)) {
+            blockedRefresh = setTimeout(api.refresh, blockedRefreshInterval);
+        }
     };
 
     api.init = function () {
