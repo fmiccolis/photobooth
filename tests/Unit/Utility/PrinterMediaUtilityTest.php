@@ -115,6 +115,46 @@ final class PrinterMediaUtilityTest extends TestCase
         $this->assertFalse(PrinterMediaUtility::isLow($level, 20));
     }
 
+    public function testDroppingCountSettlesPendingCopies(): void
+    {
+        $state = ['value' => 10, 'pending' => 3, 'awaiting' => false];
+
+        $state = PrinterMediaUtility::reconcileMediaState($state, 8);
+        $this->assertSame(['value' => 8, 'pending' => 1, 'awaiting' => false], $state);
+        $this->assertSame(7, PrinterMediaUtility::availablePrints(8, $state));
+
+        // Prints from elsewhere can't make pending negative
+        $state = PrinterMediaUtility::reconcileMediaState($state, 4);
+        $this->assertSame(0, $state['pending']);
+    }
+
+    public function testFirstCountKeepsPendingCopies(): void
+    {
+        $state = ['value' => null, 'pending' => 2, 'awaiting' => false];
+
+        $state = PrinterMediaUtility::reconcileMediaState($state, 10);
+        $this->assertSame(8, PrinterMediaUtility::availablePrints(10, $state));
+    }
+
+    public function testRisingCountMeansNewMedia(): void
+    {
+        $state = ['value' => 0, 'pending' => 2, 'awaiting' => true];
+        $this->assertNull(PrinterMediaUtility::availablePrints(0, $state));
+
+        $state = PrinterMediaUtility::reconcileMediaState($state, 400);
+        $this->assertSame(['value' => 400, 'pending' => 0, 'awaiting' => false], $state);
+        $this->assertSame(400, PrinterMediaUtility::availablePrints(400, $state));
+    }
+
+    public function testMaxCopiesFollowsThePrintsLeft(): void
+    {
+        $this->assertSame(5, PrinterMediaUtility::maxCopies(5, null));
+        $this->assertSame(5, PrinterMediaUtility::maxCopies(5, 20));
+        $this->assertSame(2, PrinterMediaUtility::maxCopies(5, 2));
+        $this->assertSame(0, PrinterMediaUtility::maxCopies(5, 0));
+        $this->assertSame(1, PrinterMediaUtility::maxCopies(0, null));
+    }
+
     public function testWarningAppliesToTheManualCounter(): void
     {
         $remaining = PrinterMediaUtility::fromManualCounter(400, 385);

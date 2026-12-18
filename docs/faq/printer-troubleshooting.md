@@ -177,6 +177,19 @@ The printer is taken from `-d` (`lp`) or `-P` (`lpr`) in your print command; wit
 
 Drivers update these values while printing and CUPS keeps them across restarts, so the badge shows the level reported by the last print job. After changing the media it updates with the next print.
 
+### Limit copies to the prints left
+
+When the media runs out in the middle of a job, dye-sub printers such as the DNP DS40 stop with a "ribbon end" or "paper end" error. The next job then makes the driver stop the whole CUPS queue: every print sent afterwards piles up until you load new media and press **Resume printer** in CUPS.
+
+Enable **Limit copies to remaining prints** to avoid this:
+
+- In the copies dialog the **+** button stops at the prints left, and the dialog says how many are left.
+- With no prints left, the print button shows "The printer is waiting for new paper" and nothing is sent to CUPS. The same check runs on the server, so two guests printing at the same time can't both take the last prints.
+- Printer drivers update the count while or after printing, not when the job is queued. Photobooth subtracts the copies it sent that the printer doesn't show yet.
+- After loading new media press **Media replaced** in the print settings. The printer reports the new media only with the next job, so until then copies aren't limited and the badge shows `–`.
+
+The last job uses exactly the prints left: while it prints you have time to fetch the new media. The limit needs a printer that reports a print count, or the manual counter below; it doesn't apply to ink or toner levels in percent. Prints made outside Photobooth aren't known in advance, so keep a few prints of margin if you also print from other computers.
+
 ### Manual counter
 
 If your printer doesn't report its supplies, set **Prints per media pack** (advanced view) to the number of prints your paper or ribbon pack holds, then press **Media replaced** every time you load new media. Photobooth counts the prints it sends and shows how many are left. The counter is also used when CUPS can't be reached, for example on Windows.

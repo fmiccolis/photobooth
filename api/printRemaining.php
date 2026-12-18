@@ -11,7 +11,8 @@ use Photobooth\Utility\PrinterMediaUtility;
 
 header('Content-Type: application/json');
 
-if (!$config['print']['show_remaining']) {
+$limitToRemaining = (bool) $config['print']['limit_to_remaining'];
+if (!$config['print']['show_remaining'] && !$limitToRemaining) {
     echo json_encode(['status' => 'disabled']);
     exit();
 }
@@ -22,7 +23,7 @@ try {
         (string) $config['print']['printer'],
         (string) $config['commands']['print']
     );
-    $remaining = PrinterMediaService::getInstance()->getRemainingWithFallback(
+    $remaining = PrinterMediaService::getInstance()->getAvailability(
         $printCommand,
         (int) $config['print']['remaining_capacity']
     );
@@ -37,6 +38,16 @@ if ($remaining === null) {
     exit();
 }
 
-$remaining['warning'] = PrinterMediaUtility::isLow($remaining, (int) $config['print']['remaining_warning']);
+// Show what can still be printed: the printer count lags behind the copies just sent
+if ($remaining['available'] !== null) {
+    $remaining['value'] = $remaining['available'];
+}
+$remaining['warning'] = !$remaining['awaiting']
+    && PrinterMediaUtility::isLow($remaining, (int) $config['print']['remaining_warning']);
+$remaining['max_copies'] = PrinterMediaUtility::maxCopies(
+    (int) $config['print']['max_multi'],
+    $limitToRemaining ? $remaining['available'] : null
+);
+
 echo json_encode(['status' => 'ok'] + $remaining);
 exit();

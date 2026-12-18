@@ -90,6 +90,69 @@ final class PrinterMediaUtility
     }
 
     /**
+     * Empty media state: nothing known yet.
+     *
+     * @return array{value: int|null, pending: int, awaiting: bool}
+     */
+    public static function emptyMediaState(): array
+    {
+        return ['value' => null, 'pending' => 0, 'awaiting' => false];
+    }
+
+    /**
+     * Updates the media state with a print count just read from the printer.
+     *
+     * "pending" are copies Photobooth sent that the printer count doesn't show
+     * yet: drivers update the count during or after printing, not when the job
+     * is queued. Every drop of the printer count settles that many pending
+     * copies, whatever the driver timing. A higher count means new media was
+     * loaded: nothing is pending any more and an awaited media change is done.
+     *
+     * @param array{value: int|null, pending: int, awaiting: bool} $state
+     * @return array{value: int|null, pending: int, awaiting: bool}
+     */
+    public static function reconcileMediaState(array $state, int $value): array
+    {
+        $previous = $state['value'];
+        if ($previous !== null && $value < $previous) {
+            $state['pending'] = max(0, $state['pending'] - ($previous - $value));
+        } elseif ($previous !== null && $value > $previous) {
+            $state['pending'] = 0;
+            $state['awaiting'] = false;
+        }
+        $state['value'] = $value;
+
+        return $state;
+    }
+
+    /**
+     * Prints that can still be sent: the printer count minus the copies it
+     * doesn't show yet. Null while a media change is awaited, because the
+     * printer reports the new media only with the next job.
+     *
+     * @param array{value: int|null, pending: int, awaiting: bool} $state
+     */
+    public static function availablePrints(int $value, array $state): ?int
+    {
+        if ($state['awaiting']) {
+            return null;
+        }
+
+        return max(0, $value - $state['pending']);
+    }
+
+    /**
+     * The most copies one print job may ask for: the configured maximum,
+     * lowered to the available prints when those are known.
+     */
+    public static function maxCopies(int $maxMulti, ?int $available): int
+    {
+        $maxMulti = max(1, $maxMulti);
+
+        return $available === null ? $maxMulti : max(0, min($maxMulti, $available));
+    }
+
+    /**
      * Extracts the destination from an lp/lpr print command ("lp -d NAME ..." or
      * "lpr -P NAME ..."). Returns null when the command uses the default printer.
      */

@@ -74,6 +74,7 @@ final class PrintConfiguration
                         })
                         ->end()
                     ->end()
+                ->booleanNode('limit_to_remaining')->defaultValue(false)->end()
                 ->integerNode('remaining_warning')
                     ->min(0)
                     ->defaultValue(0)

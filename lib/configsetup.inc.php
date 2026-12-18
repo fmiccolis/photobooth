@@ -2227,6 +2227,12 @@ return [
             'name' => 'print[remaining_warning]',
             'value' => $config['print']['remaining_warning'],
         ],
+        'print_limit_to_remaining' => [
+            'view' => 'basic',
+            'type' => 'checkbox',
+            'name' => 'print[limit_to_remaining]',
+            'value' => $config['print']['limit_to_remaining'],
+        ],
         'print_remaining_capacity' => [
             'view' => 'advanced',
             'type' => 'number',
@@ -2235,7 +2241,7 @@ return [
             'value' => $config['print']['remaining_capacity'],
         ],
         'print_reset_media' => [
-            'view' => 'advanced',
+            'view' => 'basic',
             'type' => 'button',
             'placeholder' => 'reset_media',
             'name' => 'RESETMEDIACOUNTER',

@@ -56,6 +56,7 @@ The Linux Setup Wizard installs `dev` by default. To try a published beta, choos
 - Select a printer on Linux or Windows and use `{printer}` in the print command. Guests can choose a copy count, and the gallery shows the print count when a limit is set. Longer print timeouts and clearer queue feedback improve larger print jobs (@fmiccolis, @reloxx13).
 - Unlock printing from the start page, with a configurable notice and rental PIN if enabled. Printing resumes after the unlock, and the next limit applies at the configured boundary (@andi34, @reloxx13).
 - Show the remaining prints reported by CUPS (or a manual media counter) on the start and result screens, with a red warning when they reach a configurable threshold.
+- Optionally limit the copies of a print to the prints left, and pause printing when the media is empty, so jobs no longer pile up in a stopped CUPS queue.
 - On Linux, the debug panel shows CUPS queue status and recent errors. Re-enable a paused printer from the debug panel, print settings, or admin menu (@reloxx13). [Printer troubleshooting](faq/printer-troubleshooting.md)
 - Trigger photos with a hardware button, enter the admin PIN with a physical keyboard, or use the Remote Buzzer during chroma capture. The Remote Buzzer reconnects when its server comes back and reports when nobody is connected to handle a capture or print request (@reloxx13). [Remote button guide](faq/remote-button.md)
 - Reboot and shutdown work on booths with login disabled. If login is enabled, the existing admin or rental authorization applies (@nbosb).
