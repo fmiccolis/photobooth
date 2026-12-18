@@ -190,6 +190,24 @@ Enable **Limit copies to remaining prints** to avoid this:
 
 The last job uses exactly the prints left: while it prints you have time to fetch the new media. The limit needs a printer that reports a print count, or the manual counter below; it doesn't apply to ink or toner levels in percent. Prints made outside Photobooth aren't known in advance, so keep a few prints of margin if you also print from other computers.
 
+#### Unlock printing by itself after loading new media
+
+CUPS learns the prints left only while printing, so after loading new media it still reports 0 and printing stays blocked until you press **Restart counter**. Set **Command that reads the prints left from the printer** (advanced view) to let Photobooth ask the printer itself instead. For DNP printers with Gutenprint:
+
+```
+BACKEND=dnpds40 /usr/lib/cups/backend/gutenprint53+usb -s
+```
+
+The backend name depends on the Gutenprint version: check it with `ls /usr/lib/cups/backend/`. Photobooth runs the command only while printing is blocked, at most every 15 seconds, and only when CUPS is idle with no job queued, so it never disturbs a print. As soon as the printer reports new media, printing is unlocked and the badge shows the real count, without waiting for a job. The command may also be your own script that prints just the number of prints left.
+
+Check that the web server user can talk to the printer before the event, with the printer connected and idle:
+
+```
+sudo -u www-data env BACKEND=dnpds40 /usr/lib/cups/backend/gutenprint53+usb -s
+```
+
+The answer must include a line like `Native Prints Remaining on Media: 357`. If it says the printer can't be opened, the `www-data` user has no access to the USB device: add it to the group that owns the device (often `lp`). Leave the field empty to turn it off: **Restart counter** keeps working in any case. Errors are written to the Photobooth log.
+
 ### Manual counter
 
 If your printer doesn't report its supplies, set **Prints per media pack** (advanced view) to the number of prints your paper or ribbon pack holds, then press **Restart counter** under **Media replaced** every time you load new media. Photobooth counts the prints it sends and shows how many are left. The counter is also used when CUPS can't be reached, for example on Windows.
