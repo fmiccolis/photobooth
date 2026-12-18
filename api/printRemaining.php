@@ -7,6 +7,7 @@ require_once '../lib/boot.php';
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrinterMediaService;
 use Photobooth\Service\PrintManagerService;
+use Photobooth\Utility\PrinterMediaUtility;
 
 header('Content-Type: application/json');
 
@@ -31,5 +32,11 @@ try {
     $remaining = null;
 }
 
-echo json_encode($remaining === null ? ['status' => 'unavailable'] : ['status' => 'ok'] + $remaining);
+if ($remaining === null) {
+    echo json_encode(['status' => 'unavailable']);
+    exit();
+}
+
+$remaining['warning'] = PrinterMediaUtility::isLow($remaining, (int) $config['print']['remaining_warning']);
+echo json_encode(['status' => 'ok'] + $remaining);
 exit();

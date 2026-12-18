@@ -1,9 +1,10 @@
 /*
- * Shows the remaining prints (or media level) reported by CUPS on the start page.
+ * Shows the remaining prints (or media level) reported by CUPS on the start and
+ * result screens, highlighted when they reach the warning threshold.
  *
  * Needs:
  * - jQuery
- * - the badge rendered by template/components/start.printremaining.php
+ * - the badge rendered by template/components/printremaining.php (one per stage)
  */
 const printRemaining = (function () {
     const refreshInterval = 60 * 1000;
@@ -37,6 +38,7 @@ const printRemaining = (function () {
             isPercent && data.name ? data.name + ':' : badge.data(isPercent ? 'label-percent' : 'label-prints');
         badge.find('.print-remaining__label').text(label);
         badge.find('.print-remaining__value').text(isPercent ? data.value + '%' : data.value);
+        badge.toggleClass('print-remaining--warning', data.warning === true);
         badge.removeClass('hidden');
     };
 

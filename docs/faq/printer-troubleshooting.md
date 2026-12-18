@@ -159,9 +159,13 @@ lp -o landscape -o fit-to-page -n %d %s
 
 ---
 
-## Show remaining prints on the start screen
+## Show remaining prints
 
-Enable **Show remaining prints** in the print settings and choose the corner where the badge appears. Corners already used by the logo, the start screen text, the start screen QR code or the fork badge can't be selected; if the saved corner gets taken later, the badge moves to the nearest free one.
+Enable **Show remaining prints** in the print settings to show a badge with the prints left on the start screen and on the result screen, so you see it even when guests take one photo after another without going back to the start screen.
+
+On the start screen, choose the corner where the badge appears. Corners already used by the logo, the start screen text, the start screen QR code or the fork badge can't be selected; if the saved corner gets taken later, the badge moves to the nearest free one. On the result screen the badge is always shown at the top center, clear of the buttons.
+
+Set **Warn when remaining prints reach** to the number of prints at which you want to be warned, for example `20`. From that number down the badge turns red, gets bigger and pulses, so you can spot it from a distance and change the media between guests. The warning only applies to print counts, not to ink or toner levels in percent. Set it to `0` to turn it off.
 
 Photobooth doesn't talk to the printer itself: it asks the local CUPS server (`localhost:631`) for the supply levels the printer driver reported. So it works with any driver that reports them, whatever the brand:
 

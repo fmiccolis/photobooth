@@ -91,4 +91,35 @@ final class PrinterMediaUtilityTest extends TestCase
     {
         $this->assertNull(PrinterMediaUtility::fromManualCounter(0, 5));
     }
+
+    public function testWarningStartsAtTheThreshold(): void
+    {
+        $prints = static fn (int $value): array => ['type' => PrinterMediaUtility::TYPE_PRINTS, 'value' => $value, 'name' => null];
+
+        $this->assertFalse(PrinterMediaUtility::isLow($prints(21), 20));
+        $this->assertTrue(PrinterMediaUtility::isLow($prints(20), 20));
+        $this->assertTrue(PrinterMediaUtility::isLow($prints(0), 20));
+    }
+
+    public function testWarningIsOffWithZeroThreshold(): void
+    {
+        $empty = ['type' => PrinterMediaUtility::TYPE_PRINTS, 'value' => 0, 'name' => null];
+
+        $this->assertFalse(PrinterMediaUtility::isLow($empty, 0));
+    }
+
+    public function testWarningIgnoresPercentLevels(): void
+    {
+        $level = ['type' => PrinterMediaUtility::TYPE_PERCENT, 'value' => 5, 'name' => 'Black'];
+
+        $this->assertFalse(PrinterMediaUtility::isLow($level, 20));
+    }
+
+    public function testWarningAppliesToTheManualCounter(): void
+    {
+        $remaining = PrinterMediaUtility::fromManualCounter(400, 385);
+
+        $this->assertNotNull($remaining);
+        $this->assertTrue(PrinterMediaUtility::isLow($remaining, 20));
+    }
 }

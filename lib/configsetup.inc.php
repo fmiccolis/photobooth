@@ -2023,6 +2023,13 @@ return [
             ],
             'value' => $config['print']['remaining_position'],
         ],
+        'print_remaining_warning' => [
+            'view' => 'basic',
+            'type' => 'number',
+            'placeholder' => $defaultConfig['print']['remaining_warning'],
+            'name' => 'print[remaining_warning]',
+            'value' => $config['print']['remaining_warning'],
+        ],
         'print_remaining_capacity' => [
             'view' => 'advanced',
             'type' => 'number',

@@ -1,8 +1,16 @@
 <?php
 
 use Photobooth\Utility\ComponentUtility;
+use Photobooth\Utility\PathUtility;
 
 echo '<div class="stage stage--result rotarygroup" data-stage="result">';
+
+// Guests often go from one result straight to the next photo without passing
+// the start screen. Top center stays clear of the button bar and of the corner
+// buttons some themes add.
+$printRemainingPosition = 'top-center';
+include PathUtility::getAbsolutePath('template/components/printremaining.php');
+unset($printRemainingPosition);
 echo '<div class="stage-inner">';
 echo '<div class="buttonbar buttonbar--bottom">';
 
