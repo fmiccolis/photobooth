@@ -116,7 +116,7 @@ final class PrinterMediaUtilityTest extends TestCase
     }
 
     /**
-     * @return array{value: int|null, pending: int, awaiting: bool, direct: int|null, directBase: int|null, checkedAt: int}
+     * @return array{value: int|null, pending: int, awaiting: bool, direct: int|null, directBase: int|null, checkedAt: int, bookedAt: int, directFailing: bool}
      */
     private function state(?int $value, int $pending, bool $awaiting = false): array
     {

@@ -30,6 +30,7 @@ class PrinterMediaService
      */
     private const DIRECT_INTERVAL_SECONDS = 15;
     private const DIRECT_TIMEOUT_SECONDS = 5;
+    private const BOOKING_GRACE_SECONDS = 30;
 
     /**
      * Path to the file holding the prints sent since the media was replaced.
@@ -66,8 +67,8 @@ class PrinterMediaService
         }
 
         $now = time();
-        /** @var array{value: int, available: int|null, awaiting: bool, check: bool, pending: int} $availability */
-        $availability = $this->updateState(function (array $state) use ($remaining, $statusCommand, $now): array {
+        /** @var array{value: int, available: int|null, awaiting: bool} $availability */
+        $availability = $this->updateState(function (array $state) use ($printCommand, $remaining, $statusCommand, $now): array {
             $state = $this->applyRemaining($state, $remaining);
             $availability = $this->describe($state, $remaining);
 
@@ -75,34 +76,24 @@ class PrinterMediaService
             $check = trim($statusCommand) !== ''
                 && $this->isPrinterCount($remaining)
                 && ($availability['available'] === 0 || $availability['awaiting'])
-                && $now - $state['checkedAt'] >= self::DIRECT_INTERVAL_SECONDS;
-            if ($check) {
-                // Claimed under the lock, so concurrent requests don't ask the printer too
-                $state['checkedAt'] = $now;
+                && $now - $state['checkedAt'] >= self::DIRECT_INTERVAL_SECONDS
+                // A print just booked may still be on its way to CUPS, which doesn't list it yet
+                && $now - $state['bookedAt'] >= self::BOOKING_GRACE_SECONDS;
+            if (!$check) {
+                return [$state, $availability];
             }
 
-            return [$state, $availability + ['check' => $check, 'pending' => $state['pending']]];
-        });
-
-        if ($availability['check']) {
-            $direct = $this->readDirectCount($printCommand, $statusCommand);
+            // Asked while holding the lock: print.php books its copies under the same
+            // lock, so no job reaches the printer while the status command uses it
+            $state['checkedAt'] = $now;
+            $direct = $this->readDirectCount($printCommand, $statusCommand, $state['directFailing']);
             if ($direct !== null) {
-                $pendingSeen = $availability['pending'];
-                /** @var array{value: int, available: int|null, awaiting: bool}|null $updated */
-                $updated = $this->updateState(function (array $state) use ($remaining, $direct, $pendingSeen): array {
-                    // A print booked meanwhile may already be printing: ask again later
-                    if ($state['pending'] !== $pendingSeen) {
-                        return [$state, null];
-                    }
-                    $state = PrinterMediaUtility::applyDirectCount($state, $direct, $remaining['value']);
-
-                    return [$state, $this->describe($state, $remaining)];
-                });
-                if ($updated !== null) {
-                    $availability = $updated + $availability;
-                }
+                $state = PrinterMediaUtility::applyDirectCount($state, $direct, $remaining['value']);
+                $availability = $this->describe($state, $remaining);
             }
-        }
+
+            return [$state, $availability];
+        });
 
         return [
             'type' => $remaining['type'],
@@ -143,6 +134,7 @@ class PrinterMediaService
             if ($remaining === null || $remaining['source'] !== 'manual') {
                 $state['pending'] += max(0, $copies);
             }
+            $state['bookedAt'] = time();
 
             return [$state, null];
         });
@@ -273,25 +265,30 @@ class PrinterMediaService
 
     /**
      * Prints left as the printer itself reports them, or null when it can't
-     * be asked now (a job is printing or queued) or gives no count.
+     * be asked now (a job is printing or queued) or gives no count. $failing
+     * tells whether the last attempt failed too: a failure is logged once, not
+     * every 15 seconds for as long as printing stays blocked.
      */
-    private function readDirectCount(string $printCommand, string $statusCommand): ?int
+    private function readDirectCount(string $printCommand, string $statusCommand, bool &$failing): ?int
     {
         try {
             if (!$this->isPrinterIdle($printCommand)) {
                 return null;
             }
             $output = $this->runStatusCommand($statusCommand);
+            $count = PrinterMediaUtility::fromStatusOutput($output);
+            if ($count === null) {
+                throw new \RuntimeException('no remaining prints in its output: ' . substr(trim($output), 0, 500));
+            }
         } catch (\Throwable $e) {
-            $this->log('Printer status command failed: ' . $e->getMessage());
+            if (!$failing) {
+                $this->log('Printer status command failed, ' . $e->getMessage());
+            }
+            $failing = true;
 
             return null;
         }
-
-        $count = PrinterMediaUtility::fromStatusOutput($output);
-        if ($count === null) {
-            $this->log('No remaining prints in the printer status command output: ' . substr(trim($output), 0, 500));
-        }
+        $failing = false;
 
         return $count;
     }
@@ -384,6 +381,8 @@ class PrinterMediaService
                 $state['direct'] = is_int($stored['direct'] ?? null) ? $stored['direct'] : null;
                 $state['directBase'] = is_int($stored['directBase'] ?? null) ? $stored['directBase'] : null;
                 $state['checkedAt'] = max(0, (int) ($stored['checkedAt'] ?? 0));
+                $state['bookedAt'] = max(0, (int) ($stored['bookedAt'] ?? 0));
+                $state['directFailing'] = ($stored['directFailing'] ?? false) === true;
             }
 
             [$state, $result] = $update($state);
