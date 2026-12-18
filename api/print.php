@@ -7,6 +7,7 @@ require_once '../lib/boot.php';
 use Photobooth\Enum\FolderEnum;
 use Photobooth\Image;
 use Photobooth\Processor\PrintProcessor;
+use Photobooth\Service\LanguageService;
 use Photobooth\Service\LoggerService;
 use Photobooth\Service\PrinterMediaService;
 use Photobooth\Service\PrintManagerService;
@@ -265,6 +266,29 @@ if ($config['print']['max_multi'] > 1) {
         escapeshellarg($vars['printFile'])
     );
 }
+// Book the copies against the remaining media. With limit_to_remaining a job
+// larger than the prints left is refused here, before it can reach a printer
+// that would stop the whole CUPS queue when the media runs out.
+$printedCopies = $config['print']['max_multi'] > 1 ? max(1, (int) $vars['copies']) : 1;
+$mediaTracked = $config['print']['show_remaining'] || $config['print']['limit_to_remaining'];
+if ($mediaTracked) {
+    $available = PrinterMediaService::getInstance()->reservePrints(
+        $printCommand,
+        (int) $config['print']['remaining_capacity'],
+        $printedCopies,
+        (bool) $config['print']['limit_to_remaining']
+    );
+    if ($available !== null) {
+        $languageService = LanguageService::getInstance();
+        $message = $available > 0
+            ? str_replace('%s', (string) $available, $languageService->translate('print_copies_available'))
+            : $languageService->translate('print_media_empty');
+        $logger->info('Print refused: ' . $printedCopies . ' copies requested, ' . $available . ' prints available');
+        echo json_encode(['status' => 'error', 'error' => $message, 'available' => $available]);
+        die();
+    }
+}
+
 $logger->info($cmd);
 $cmd .= ' 2>&1'; //Redirect stderr to stdout, otherwise error messages get lost.
 
@@ -296,6 +320,11 @@ if ($returnValue !== 0) {
 
     $logger->error($error);
     $data['error'] = $error;
+
+    // A queued job still uses media; a failed one gives its copies back
+    if ($mediaTracked && $status === 'error') {
+        PrinterMediaService::getInstance()->releasePrints($printedCopies);
+    }
 }
 
 $outputMessage = implode("\n", (array) ($output));

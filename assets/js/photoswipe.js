@@ -193,7 +193,7 @@ function initPhotoSwipeFromDOM(gallerySelector) {
                         } else {
                             const img = slideFilename(pswp);
 
-                            const copies = config.print.max_multi === 1 ? 1 : await photoboothTools.askCopies();
+                            const copies = await photoboothTools.chooseCopies();
 
                             if (copies && !isNaN(copies)) {
                                 photoboothTools.printImage(img, copies, () => {

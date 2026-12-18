@@ -37,7 +37,9 @@ const printRemaining = (function () {
         const label =
             isPercent && data.name ? data.name + ':' : badge.data(isPercent ? 'label-percent' : 'label-prints');
         badge.find('.print-remaining__label').text(label);
-        badge.find('.print-remaining__value').text(isPercent ? data.value + '%' : data.value);
+        // After "Media replaced" the printer reports the new media only with the next job
+        const value = data.awaiting ? '–' : data.value;
+        badge.find('.print-remaining__value').text(isPercent && !data.awaiting ? value + '%' : value);
         badge.toggleClass('print-remaining--warning', data.warning === true);
         badge.removeClass('hidden');
     };

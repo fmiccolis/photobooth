@@ -448,7 +448,59 @@ const photoboothTools = (function () {
         });
     };
 
-    api.askCopies = async () => {
+    /**
+     * Remaining prints as api/printRemaining.php reports them, or null when
+     * they are unknown (feature off, CUPS unreachable, request failed).
+     */
+    api.getPrintAvailability = () => {
+        return new Promise((resolve) => {
+            $.ajax({
+                url: environment.publicFolders.api + '/printRemaining.php',
+                method: 'GET',
+                cache: false,
+                dataType: 'json',
+                timeout: 5000
+            })
+                .done((data) => resolve(data && data.status === 'ok' ? data : null))
+                .fail(() => resolve(null));
+        });
+    };
+
+    /**
+     * Asks how many copies to print, capped to the prints left when
+     * print.limit_to_remaining is on. Resolves to the number of copies, or to
+     * false when nothing should be printed (cancelled or no media left).
+     */
+    api.chooseCopies = async () => {
+        let maxCopies = config.print.max_multi;
+        let available = null;
+        if (config.print.limit_to_remaining) {
+            const data = await api.getPrintAvailability();
+            if (data && Number.isInteger(data.max_copies)) {
+                maxCopies = data.max_copies;
+                available = data.available;
+            }
+            if (maxCopies < 1) {
+                api.overlay.showWarning(api.getTranslation('print_media_empty'));
+                setTimeout(() => api.overlay.close(), notificationTimeout);
+
+                return false;
+            }
+        }
+
+        if (config.print.max_multi === 1) {
+            return 1;
+        }
+
+        const note =
+            Number.isInteger(available) && available < config.print.max_multi
+                ? api.getTranslation('print_copies_available').replace('%s', available)
+                : '';
+
+        return api.askCopies(maxCopies, note);
+    };
+
+    api.askCopies = async (maxCopies = config.print.max_multi, note = '') => {
         return new Promise((resolve) => {
             const element = document.createElement('dialog');
             element.classList.add('dialog');
@@ -457,6 +509,12 @@ const photoboothTools = (function () {
             const message = document.createElement('div');
             message.classList.add('dialog-message');
             message.textContent = api.getTranslation('print:choose_copies');
+            if (note) {
+                const noteText = document.createElement('div');
+                noteText.classList.add('dialog-message__note');
+                noteText.textContent = note;
+                message.appendChild(noteText);
+            }
             element.appendChild(message);
 
             const inputSection = document.createElement('div');
@@ -466,14 +524,25 @@ const photoboothTools = (function () {
             const inputText = document.createElement('input');
             inputText.classList.add('form-input-copies');
             inputText.value = '1';
+            const currentCopies = () => {
+                const value = parseInt(inputText.value, 10);
+
+                return Math.min(maxCopies, Math.max(1, isNaN(value) ? 1 : value));
+            };
+            const updateButtons = () => {
+                minusButton.disabled = currentCopies() <= 1;
+                plusButton.disabled = currentCopies() >= maxCopies;
+            };
             minusButton.addEventListener('click', () => {
-                const oldValue = parseInt(inputText.value, 10);
-                inputText.value = String(Math.max(1, oldValue - 1));
+                inputText.value = String(Math.max(1, currentCopies() - 1));
+                updateButtons();
             });
             plusButton.addEventListener('click', () => {
-                const oldValue = parseInt(inputText.value, 10);
-                inputText.value = String(Math.min(config.print.max_multi, oldValue + 1));
+                inputText.value = String(Math.min(maxCopies, currentCopies() + 1));
+                updateButtons();
             });
+            inputText.addEventListener('input', updateButtons);
+            updateButtons();
             inputSection.append(minusButton);
             inputSection.append(inputText);
             inputSection.append(plusButton);
@@ -488,7 +557,7 @@ const photoboothTools = (function () {
             confirmButton.addEventListener('click', () => {
                 element.close(true);
                 element.remove();
-                resolve(inputText.value);
+                resolve(currentCopies());
             });
             buttonbar.appendChild(confirmButton);
 
