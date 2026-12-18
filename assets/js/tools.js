@@ -459,7 +459,8 @@ const photoboothTools = (function () {
                 method: 'GET',
                 cache: false,
                 dataType: 'json',
-                timeout: 5000
+                // The server may ask the printer itself, which can take a few seconds
+                timeout: 10000
             })
                 .done((data) => resolve(data && data.status === 'ok' ? data : null))
                 .fail(() => resolve(null));

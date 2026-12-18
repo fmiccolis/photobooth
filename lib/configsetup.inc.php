@@ -2185,6 +2185,13 @@ return [
             'name' => 'print[limit_to_remaining]',
             'value' => $config['print']['limit_to_remaining'],
         ],
+        'print_status_command' => [
+            'view' => 'advanced',
+            'type' => 'input',
+            'placeholder' => 'BACKEND=dnpds40 /usr/lib/cups/backend/gutenprint53+usb -s',
+            'name' => 'print[status_command]',
+            'value' => htmlentities($config['print']['status_command'] ?? ''),
+        ],
         'print_remaining_capacity' => [
             'view' => 'advanced',
             'type' => 'number',
