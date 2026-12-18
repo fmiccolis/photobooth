@@ -74,6 +74,22 @@ final class PrinterMediaUtility
     }
 
     /**
+     * Whether the remaining prints reached the warning threshold. Only print
+     * counts are compared: a threshold in prints means nothing for a level in
+     * percent. A threshold of 0 turns the warning off.
+     *
+     * @param array{type: string, value: int} $remaining
+     */
+    public static function isLow(array $remaining, int $threshold): bool
+    {
+        if ($threshold <= 0 || $remaining['type'] !== self::TYPE_PRINTS) {
+            return false;
+        }
+
+        return $remaining['value'] <= $threshold;
+    }
+
+    /**
      * Extracts the destination from an lp/lpr print command ("lp -d NAME ..." or
      * "lpr -P NAME ..."). Returns null when the command uses the default printer.
      */

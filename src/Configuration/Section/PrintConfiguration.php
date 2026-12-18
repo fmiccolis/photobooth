@@ -74,6 +74,16 @@ final class PrintConfiguration
                         })
                         ->end()
                     ->end()
+                ->integerNode('remaining_warning')
+                    ->min(0)
+                    ->defaultValue(0)
+                    ->beforeNormalization()
+                        ->ifString()
+                        ->then(function (string $value): int {
+                            return intval($value);
+                        })
+                        ->end()
+                    ->end()
                 ->scalarNode('locking_msg')->defaultValue('Printing... Print limit reached, print will be locked.')->end()
                 ->scalarNode('limit_msg')->defaultValue('Print locked.')->end()
                 ->stringNode('unlock_notice')

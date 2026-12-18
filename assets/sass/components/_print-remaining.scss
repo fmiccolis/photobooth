@@ -40,7 +40,33 @@
     right: 1rem;
   }
 
+  // Result screen
+  &--top-center {
+    top: 1rem;
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  // Remaining prints at or below the warning threshold
+  &--warning {
+    --print-remaining-color: #fff;
+    --print-remaining-bg: var(--error-color);
+
+    font-size: 1.25rem;
+    animation: print-remaining-pulse 1.5s ease-in-out infinite;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
   &__value {
     font-weight: 700;
+  }
+}
+
+@keyframes print-remaining-pulse {
+  50% {
+    opacity: 0.55;
   }
 }
