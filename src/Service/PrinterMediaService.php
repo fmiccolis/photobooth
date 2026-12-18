@@ -55,7 +55,8 @@ class PrinterMediaService
 
             return [$state, [
                 'available' => $this->availableFor($state, $remaining),
-                'awaiting' => $state['awaiting'],
+                // Only a printer count can report the new media; the manual counter restarts at once
+                'awaiting' => $state['awaiting'] && $this->isPrinterCount($remaining),
             ]];
         });
 
@@ -148,11 +149,22 @@ class PrinterMediaService
      */
     private function applyRemaining(array $state, array $remaining): array
     {
-        if ($remaining['type'] !== PrinterMediaUtility::TYPE_PRINTS || $remaining['source'] !== 'printer') {
+        if (!$this->isPrinterCount($remaining)) {
             return $state;
         }
 
         return PrinterMediaUtility::reconcileMediaState($state, $remaining['value']);
+    }
+
+    /**
+     * Whether the printer itself reports a print count, which lags behind the
+     * jobs sent and needs reconciling.
+     *
+     * @param array{type: string, source: string} $remaining
+     */
+    private function isPrinterCount(array $remaining): bool
+    {
+        return $remaining['type'] === PrinterMediaUtility::TYPE_PRINTS && $remaining['source'] === 'printer';
     }
 
     /**
