@@ -6,7 +6,7 @@ namespace Photobooth\Utility;
  * Turns the CUPS marker attributes of a printer, or the manual media counter,
  * into a remaining media value.
  *
- * @phpstan-type MediaState array{value: int|null, pending: int, awaiting: bool, direct: int|null, directBase: int|null, checkedAt: int}
+ * @phpstan-type MediaState array{value: int|null, pending: int, awaiting: bool, direct: int|null, directBase: int|null, checkedAt: int, bookedAt: int, directFailing: bool}
  */
 final class PrinterMediaUtility
 {
@@ -125,7 +125,8 @@ final class PrinterMediaUtility
      *
      * "direct" is a count read straight from the printer and "directBase" the
      * count CUPS reported at that moment; "checkedAt" is when the printer was
-     * last asked.
+     * last asked, "bookedAt" when copies were last booked for a print, and
+     * "directFailing" whether the last attempt to ask the printer failed.
      *
      * @return MediaState
      */
@@ -138,6 +139,8 @@ final class PrinterMediaUtility
             'direct' => null,
             'directBase' => null,
             'checkedAt' => 0,
+            'bookedAt' => 0,
+            'directFailing' => false,
         ];
     }
 

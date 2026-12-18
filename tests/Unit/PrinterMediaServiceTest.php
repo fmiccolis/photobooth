@@ -23,6 +23,7 @@ final class PrinterMediaServiceTest extends TestCase
     private bool $idle = true;
     private string|\Throwable $statusOutput = '';
     private int $statusRuns = 0;
+    private int $logged = 0;
 
     protected function setUp(): void
     {
@@ -50,6 +51,7 @@ final class PrinterMediaServiceTest extends TestCase
 
             protected function log(string $message): void
             {
+                $this->test->logged();
             }
         };
         $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'photobooth-media-' . uniqid();
@@ -81,6 +83,14 @@ final class PrinterMediaServiceTest extends TestCase
     }
 
     /**
+     * @internal called by the service under test
+     */
+    public function logged(): void
+    {
+        $this->logged++;
+    }
+
+    /**
      * @internal called by the fake printer
      */
     public function idle(): bool
@@ -107,13 +117,15 @@ final class PrinterMediaServiceTest extends TestCase
     }
 
     /**
-     * Forgets when the printer was last asked, as if 15 seconds went by.
+     * Forgets when the printer was last asked and copies last booked, as if
+     * enough time went by.
      */
     private function waitForNextCheck(): void
     {
         $state = json_decode((string) file_get_contents($this->service->mediaState), true);
         $this->assertIsArray($state);
         $state['checkedAt'] = 0;
+        $state['bookedAt'] = 0;
         file_put_contents($this->service->mediaState, json_encode($state));
     }
 
@@ -280,6 +292,18 @@ final class PrinterMediaServiceTest extends TestCase
         $this->assertSame(0, $this->statusRuns);
     }
 
+    public function testPrinterIsNotAskedRightAfterAPrintWasBooked(): void
+    {
+        // Awaiting new media, a guest prints: lp may not have queued the job yet
+        $this->printerReports(0);
+        $this->service->markMediaReplaced();
+        $this->assertNull($this->service->reservePrints('lp %s', 0, 2, true));
+        $this->printerHolds(400);
+
+        $this->assertTrue($this->availabilityWithStatusCommand()['awaiting']);
+        $this->assertSame(0, $this->statusRuns);
+    }
+
     public function testPrinterIsNotAskedWithoutStatusCommand(): void
     {
         $this->printerReports(0);
@@ -298,6 +322,9 @@ final class PrinterMediaServiceTest extends TestCase
         $this->statusOutput = 'ERROR: No matching printers found!';
         $this->waitForNextCheck();
         $this->assertSame(0, $this->availabilityWithStatusCommand()['available']);
+        // Logged once, not at every check while printing stays blocked
+        $this->assertSame(2, $this->statusRuns);
+        $this->assertSame(1, $this->logged);
 
         $this->service->markMediaReplaced();
         $this->assertTrue($this->availabilityWithStatusCommand()['awaiting']);
