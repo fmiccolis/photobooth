@@ -48,7 +48,7 @@ if ($action === 'unlockPrint') {
 }
 
 if ($action === 'resetMediaCounter') {
-    echo json_encode(['success' => PrinterMediaService::getInstance()->resetManualCount()]);
+    echo json_encode(['success' => PrinterMediaService::getInstance()->markMediaReplaced()]);
     exit();
 }
 

@@ -24,6 +24,7 @@ Please read the license notice [here](https://github.com/PhotoboothProject/photo
 - Printing: copy prompt, new print-limit endpoint, longer print timeout, multi-print fixes, queued message timing, hardware button photo support, hardware keyboard for admin PIN, Remotebuzzer on chroma capture.
 - Select a printer in the admin panel on Linux or Windows and use it in the print command with the `{printer}` placeholder (@reloxx13).
 - Show the remaining prints reported by CUPS (or a manual media counter) on the start and result screens, with a red warning when they reach a configurable threshold.
+- Optionally limit the copies of a print to the prints left, and pause printing when the media is empty, so jobs no longer pile up in a stopped CUPS queue.
 - Rembg as built-in service with advanced options, logging, compositing fixes, and install script.
 - Theme management with categories/docs, custom CSS, git version indicator, clear-cache button, custom `stage.start.php`, optional result blur, gallery dimension caching, preview URL migration.
 - Enter custom CSS in **Admin → User Interface** and include it in saved and exported themes.

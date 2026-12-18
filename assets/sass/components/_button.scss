@@ -242,6 +242,12 @@
   justify-content: center;
   gap: 0.5rem;
   padding: 0.5rem 1rem;
+
+  // Copies capped by the limit or by the prints left
+  .button[disabled] {
+    opacity: 0.35;
+    cursor: not-allowed;
+  }
 }
 
 .collageSelector__preview-container {

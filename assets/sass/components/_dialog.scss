@@ -48,6 +48,13 @@
     line-height: var(--dialog-line-height);
     padding: var(--dialog-padding);
   }
+
+  // Extra line under a dialog message, e.g. the prints left
+  &-message__note {
+    margin-top: 0.75rem;
+    font-weight: 700;
+    color: var(--error-color);
+  }
 }
 
 .dialog-buttonbar {
