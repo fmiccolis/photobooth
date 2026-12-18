@@ -130,6 +130,29 @@ final class PrinterMediaServiceTest extends TestCase
         $this->assertSame(400, $availability['available'] ?? null);
     }
 
+    public function testMediaReplacedDoesNotHideTheManualCounter(): void
+    {
+        $this->printerReports(0, 'manual');
+        $this->assertTrue($this->service->markMediaReplaced());
+
+        $this->printerReports(400, 'manual');
+        $availability = $this->service->getAvailability('lp %s', 400);
+        $this->assertNotNull($availability);
+        $this->assertFalse($availability['awaiting']);
+        $this->assertSame(400, $availability['available']);
+    }
+
+    public function testMediaReplacedDoesNotHideInkLevels(): void
+    {
+        $this->assertTrue($this->service->markMediaReplaced());
+
+        $this->reported = ['type' => 'percent', 'value' => 80, 'name' => 'Black', 'source' => 'printer'];
+        $availability = $this->service->getAvailability('lp %s', 0);
+        $this->assertNotNull($availability);
+        $this->assertFalse($availability['awaiting']);
+        $this->assertNull($availability['available']);
+    }
+
     public function testManualCounterIsNotCountedTwice(): void
     {
         $this->printerReports(10, 'manual');
