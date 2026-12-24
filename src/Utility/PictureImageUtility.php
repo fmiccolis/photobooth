@@ -20,9 +20,6 @@ class PictureImageUtility
 
         $imageHandler->polaroidRotation = $config['picture']['polaroid_rotation'];
         $imageResource = $imageHandler->effectPolaroid($imageResource);
-        if (!$imageResource instanceof GdImage) {
-            throw new \Exception('Error applying polaroid effect.');
-        }
 
         return $imageResource;
     }
@@ -49,9 +46,6 @@ class PictureImageUtility
             $imageHandler->frameExtend = false;
         }
         $imageResource = $imageHandler->applyFrame($imageResource);
-        if (!$imageResource instanceof GdImage) {
-            throw new \Exception('Error applying frame to image resource.');
-        }
 
         return $imageResource;
     }
@@ -93,9 +87,6 @@ class PictureImageUtility
         if ($config['textonpicture']['enabled']) {
             $scale = $originalWidth !== null ? imagesx($imageResource) / $originalWidth : 1.0;
             $imageResource = $imageHandler->applyPhotoText($imageResource, $config['textonpicture'], $scale);
-            if (!$imageResource instanceof GdImage) {
-                throw new \Exception('Error applying text to image resource.');
-            }
         }
 
         return $imageResource;

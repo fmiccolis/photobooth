@@ -36,18 +36,12 @@ class PrintImageUtility
         // Crop first, so frame, QR code and text are placed on the final print size and never cut off
         if ($config['print']['crop']) {
             $source = $imageHandler->resizeCropImage($source, $config['print']['crop_width'], $config['print']['crop_height']);
-            if (!$source instanceof GdImage) {
-                throw new \Exception('Failed to crop image resource.');
-            }
         }
 
         if ($config['print']['print_frame']) {
             $imageHandler->framePath = $config['print']['frame'];
             $imageHandler->frameExtend = false;
             $source = $imageHandler->applyFrame($source);
-            if (!$source instanceof GdImage) {
-                throw new \Exception('Failed to apply frame to image resource.');
-            }
         }
 
         if ($config['print']['qrcode']) {
@@ -67,13 +61,7 @@ class PrintImageUtility
             }
 
             $qrCode = $imageHandler->createQr();
-            if (!$qrCode instanceof GdImage) {
-                throw new \Exception('Cannot create QR Code resource.');
-            }
             $source = $imageHandler->applyQr($qrCode, $source);
-            if (!$source instanceof GdImage) {
-                throw new \Exception('Cannot apply QR Code to image resource.');
-            }
             unset($qrCode);
         }
 
@@ -90,9 +78,6 @@ class PrintImageUtility
             $imageHandler->textLineSpacing = $config['textonprint']['linespace'];
 
             $source = $imageHandler->applyText($source);
-            if (!$source instanceof GdImage) {
-                throw new \Exception('Failed to apply text to image resource.');
-            }
         }
 
         return $source;
