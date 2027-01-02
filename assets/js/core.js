@@ -1445,8 +1445,11 @@ const photoBooth = (function () {
 
         loader.addClass('stage--active');
         loaderMessage.html(
-            '<i class="' + config.icons.spinner + '"></i><br>' + photoboothTools.getTranslation('removingBackground')
+            photoboothTools.renderIcon(config.icons.spinner, '', { spin: true }) +
+                '<br>' +
+                photoboothTools.getTranslation('removingBackground')
         );
+        photoboothTools.renderLucideIcons(loaderMessage[0]);
         const tempImageUrl = environment.publicFolders.tmp + '/' + result.file;
         const preloadImage = new Image();
         preloadImage.onload = () => {
