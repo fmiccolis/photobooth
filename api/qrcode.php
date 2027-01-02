@@ -2,11 +2,48 @@
 
 /** @var array $config */
 
+use Photobooth\Service\LanguageService;
 use Photobooth\Service\RemoteStorageService;
 use Photobooth\Utility\PathUtility;
 use Photobooth\Utility\QrCodeUtility;
 
 require_once '../lib/boot.php';
+
+if (isset($_GET['wifi']) && $_GET['wifi'] === '1') {
+    $languageService = LanguageService::getInstance();
+    if (
+        empty($config['qr']['enabled'])
+        || empty($config['qr']['multi_step'])
+        || empty($config['qr']['wifi_qr'])
+    ) {
+        http_response_code(403);
+        echo $languageService->translate('qr_wifi_disabled');
+        exit();
+    }
+    $ssid = trim((string)($config['webserver']['ssid'] ?? ''));
+    if ($ssid === '') {
+        http_response_code(400);
+        echo $languageService->translate('qr_wifi_no_ssid');
+        exit();
+    }
+    try {
+        $payload = QrCodeUtility::buildWifiPayload($ssid, (string)($config['qr']['wifi_password'] ?? ''));
+        $result = QrCodeUtility::create($payload);
+        header('Cache-Control: no-store');
+        header('Content-Type: ' . $result->getMimeType());
+        echo $result->getString();
+    } catch (\InvalidArgumentException $e) {
+        http_response_code(400);
+        echo $languageService->translate('qr_wifi_invalid_chars');
+    } catch (\Exception $e) {
+        http_response_code(500);
+        echo $languageService->translate('qr_wifi_error');
+        if ($config['dev']['loglevel'] > 1) {
+            echo $e->getMessage();
+        }
+    }
+    exit();
+}
 
 $filename = (isset($_GET['filename']) && $_GET['filename']) != '' ? $_GET['filename'] : false;
 if ($filename) {
