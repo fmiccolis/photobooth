@@ -358,6 +358,7 @@
 <li>On Linux, the debug panel shows CUPS queue status and recent errors. Re-enable a paused printer from the debug panel, print settings, or admin menu (@reloxx13). <a href="../faq/printer-troubleshooting/">Printer troubleshooting</a></li>
 <li>Trigger photos with a hardware button, enter the admin PIN with a physical keyboard, or use the Remote Buzzer during chroma capture. The Remote Buzzer reconnects when its server comes back and reports when nobody is connected to handle a capture or print request (@reloxx13). <a href="../faq/remote-button/">Remote button guide</a></li>
 <li>Reboot and shutdown work on booths with login disabled. If login is enabled, the existing admin or rental authorization applies (@nbosb).</li>
+<li>GET request callbacks (<code>get_request.processed</code>) also notify the configured server on capture errors (<code>/error</code>) and before reboot or shutdown (<code>/reboot</code>, <code>/shutdown</code>) from the admin panel or Remote Buzzer (@andi34).</li>
 </ul>
 <h3 id="setup-diagnostics-and-release-packaging">Setup, diagnostics, and release packaging</h3>
 <ul>
