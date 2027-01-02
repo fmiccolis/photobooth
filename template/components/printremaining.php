@@ -1,6 +1,7 @@
 <?php
 
 use Photobooth\Service\LanguageService;
+use Photobooth\Utility\EventSymbolUtility;
 use Photobooth\Utility\PrintRemainingPosition;
 
 /**
@@ -17,7 +18,7 @@ if ($config['print']['show_remaining']) {
             data-label-prints="' . htmlspecialchars($languageService->translate('print_remaining'), ENT_QUOTES) . '"
             data-label-percent="' . htmlspecialchars($languageService->translate('print_media_level'), ENT_QUOTES) . '"
             aria-live="polite">
-            <i class="' . $config['icons']['print'] . '" aria-hidden="true"></i>
+            ' . EventSymbolUtility::renderHtml((string) $config['icons']['print']) . '
             <span class="print-remaining__label"></span>
             <span class="print-remaining__value"></span>
         </div>
