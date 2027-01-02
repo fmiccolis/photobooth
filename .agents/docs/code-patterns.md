@@ -5,6 +5,7 @@
 - Types/defaults: [src/Configuration/Section/](../../src/Configuration/Section/). Register new sections in [PhotoboothConfiguration](../../src/Configuration/PhotoboothConfiguration.php) (else Symfony Config strips silently). [ConfigurationService](../../src/Service/ConfigurationService.php) migrates/validates; runtime fallbacks can differ.
 - Admin moves: keep stored key + form name. [_getSettings.php](../../admin/components/_getSettings.php) derives label/help keys from section + setting name (move both). `data-theme-field` only for theme settings.
 - Saves: [api/admin.php](../../api/admin.php). Preserve CSRF + revision checks. [AdminInput](../../src/Utility/AdminInput.php) `renderInput()` calls `htmlspecialchars()`; do not pre-escape with `htmlentities()`.
+- i18n: No hardcoded user-facing strings in PHP (`lib/configsetup.inc.php` labels, select `options`, `placeholder`, notes), templates, JS UI/tooltips, or user-facing API errors. Add `resources/lang/` keys (keep EN/DE parity) and use `$languageService->translate()` / `photoboothTools.getTranslation()`.
 
 ## Paths and platforms
 
@@ -16,6 +17,7 @@
 - [api/settings.php](../../api/settings.php) goes to browser: no server-only secrets. Build JS URLs from `environment.publicFolders.api`.
 - Custom UI CSS served via [api/customCss.php](../../api/customCss.php); URLs inside `ui.custom_css` relative to `api/`.
 - Trace config -> template -> JS/Sass. Check overlay positions shown/hidden, usual + small kiosk viewports.
+- `antislop` (optional, if installed): UI, copy, or code-comment changes. `human-writing` (optional, if installed): DE/EN prose or docs.
 
 ## Capture, print, upload, AI
 

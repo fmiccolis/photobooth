@@ -1,6 +1,6 @@
 # Photobooth test best practices
 
-Use `test-audit` for new/changed/reviewed tests. Smallest check through real entry point.
+Use `test-audit` (if installed) for new/changed/reviewed tests. Smallest check through real entry point.
 
 - **PHP config/compat:** Follow [ConfigurationServiceTest](../../tests/Unit/Service/ConfigurationServiceTest.php). Temp project root, assert values/files, restore globals/caches, test defaults vs. old configs.
 - **Paths/commands:** Data providers like [PathUtilityTest](../../tests/Unit/Utility/PathUtilityTest.php). Controlled fixtures like [PrintManagerServiceTest](../../tests/Unit/Service/PrintManagerServiceTest.php). Keep portable; report platform skips.

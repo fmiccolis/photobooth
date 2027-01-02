@@ -12,12 +12,14 @@ Follow `AGENTS.md` and `AGENTS.local.md` (local overrides defaults). Read review
 Load applicable catalog skills; if missing, continue and report gap.
 
 - `ponytail:ponytail-review`: review + prioritize confirmed findings.
-- `test-audit`: changed tests / regression test.
-- `diagnosing-bugs`: unclear failure cause.
+- `antislop` (optional, if installed): review UI, user-facing copy, or code comment diffs.
+- `human-writing` (optional, if installed): review docs or user-facing DE/EN prose.
+- `test-audit` (optional, if installed): changed tests / regression test.
+- `diagnosing-bugs` (optional, if installed): unclear failure cause.
 - `verify-and-stop`: verification-only or post-fix checks.
 - `superpowers:receiving-code-review`: assess/address feedback.
-- `subagent-workflow`: delegation requested/required (assign browser owner first).
-- `lat-md`: project graph if present, else read docs directly.
+- `subagent-workflow` (optional, if installed): delegation requested/required (assign browser owner first).
+- `lat-md` (optional, if installed): project graph if present, else read docs directly.
 
 ## Checks
 

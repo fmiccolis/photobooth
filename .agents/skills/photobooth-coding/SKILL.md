@@ -14,9 +14,11 @@ Load closest catalog skill; if missing, continue and report gap.
 - `lean-build`: features/integrations.
 - `surgical-patch`: confirmed defects/narrow changes (fix owning layer).
 - `safe-refactor`: behavior-preserving refactors (baseline first).
-- `diagnosing-bugs`: unclear cause (find failing boundary first).
-- `test-audit`: add/change/remove tests (one focused regression test).
-- `subagent-workflow`: delegation requested/required.
+- `antislop` (optional, if installed): UI, web pages, user-facing copy, or code comments.
+- `human-writing` (optional, if installed): docs, changelog prose, or natural DE/EN text.
+- `diagnosing-bugs` (optional, if installed): unclear cause (find failing boundary first).
+- `test-audit` (optional, if installed): add/change/remove tests (one focused regression test).
+- `subagent-workflow` (optional, if installed): delegation requested/required.
 
 ## Workflow
 
