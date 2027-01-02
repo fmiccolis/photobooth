@@ -73,7 +73,7 @@ if ($config['ui']['result_buttons']) {
         }
     }
 
-    if ($config['qr']['enabled']) {
+    if ($config['qr']['enabled'] && ($config['qr']['result'] ?? 'hidden') === 'hidden') {
         echo ComponentUtility::renderButton('qr', $config['icons']['qr'], 'qrbtn');
     }
     if ($config['gallery']['enabled']) {

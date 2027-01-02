@@ -529,7 +529,7 @@ function initPhotoSwipeFromDOM(gallerySelector) {
             }
             photoboothTools.renderLucideIcons(document.querySelector('.pswp') || document);
             if (config.qr.enabled && config.qr.pswp != 'hidden') {
-                $('.pswp__button--qrcode').hide();
+                $('.pswp__button--qrcode').addClass('is-hidden').removeClass('rotaryfocus');
             }
             if (typeof rotaryController !== 'undefined') {
                 rotaryController.focusSet('.pswp');
